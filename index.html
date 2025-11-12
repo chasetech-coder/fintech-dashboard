@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack Analytics | Financial Dashboard for Small Businesses</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            woodsmoke: {
+              50: '#f5f3f0',
+              100: '#e8e3db',
+              200: '#d6ccc0',
+              300: '#b8a996',
+              400: '#9a876f',
+              500: '#7c684d', // Main woodsmoke
+              600: '#65543f',
+              700: '#4f4232',
+              800: '#3a3126',
+              900: '#2a2a2a' // Darkest woodsmoke
+            },
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              300: '#6ee7b7',
+              400: '#34d399',
+              500: '#10b981', // Main emerald
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b'
+            }
+          },
+          boxShadow: {
+            'emerald-glow': '0 0 15px rgba(16, 185, 129, 0.3)',
+            'woodsmoke-depth': '0 10px 25px -5px rgba(42, 42, 42, 0.2)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      scroll-behavior: smooth;
+    }
+    .chart-container {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+    .animated-number {
+      transition: all 0.8s ease-out;
+    }
+    .page-transition {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .page-transition.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .gradient-border {
+      position: relative;
+      border-radius: 1.5rem;
+      overflow: hidden;
+    }
+    .gradient-border::before {
+      content: '';
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      right: -2px;
+      bottom: -2px;
+      background: linear-gradient(45deg, #10b981, #7c684d, #10b981, #7c684d);
+      background-size: 400%;
+      z-index: -1;
+      animation: gradientBorder 8s ease infinite;
+      border-radius: 1.5rem;
+    }
+    @keyframes gradientBorder {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .feature-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .feature-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    }
+    .nav-link {
+      position: relative;
+      transition: color 0.3s ease;
+    }
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: #10b981;
+      transition: width 0.3s ease;
+    }
+    .nav-link.active::after,
+    .nav-link:hover::after {
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="bg-woodsmoke-50 dark:bg-woodsmoke-900 text-woodsmoke-900 dark:text-woodsmoke-50 transition-colors duration-300">
+  <!-- Navigation -->
+  <nav class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-woodsmoke-900/90 backdrop-blur-md border-b border-woodsmoke-200 dark:border-woodsmoke-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center h-16">
+        <div class="flex items-center space-x-2">
+          <div class="bg-gradient-to-r from-emerald-500 to-emerald-700 w-10 h-10 rounded-lg flex items-center justify-center">
+            <i class="fa-solid fa-chart-line text-white text-lg"></i>
+          </div>
+          <span class="text-xl font-bold text-woodsmoke-900 dark:text-woodsmoke-50">FinTrack</span>
+        </div>
+        
+        <!-- Desktop Navigation -->
+        <div class="hidden md:flex items-center space-x-8">
+          <a href="#home" class="nav-link font-medium">Home</a>
+          <a href="#dashboard" class="nav-link font-medium">Dashboard</a>
+          <a href="#features" class="nav-link font-medium">Features</a>
+          <a href="#reports" class="nav-link font-medium">Reports</a>
+          <a href="#pricing" class="nav-link font-medium">Pricing</a>
+          <a href="#contact" class="nav-link font-medium">Contact</a>
+        </div>
+        
+        <div class="flex items-center space-x-4">
+          <button id="theme-toggle" class="p-2 rounded-full hover:bg-woodsmoke-100 dark:hover:bg-woodsmoke-800 transition-colors" aria-label="Toggle dark mode">
+            <i id="theme-icon" class="fa-regular fa-moon text-emerald-500"></i>
+          </button>
+          
+          <button class="hidden md:block px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors">
+            Sign In
+          </button>
+          
+          <button id="mobile-menu-button" class="md:hidden p-2 rounded-lg hover:bg-woodsmoke-100 dark:hover:bg-woodsmoke-800 transition-colors">
+            <i class="fa-solid fa-bars text-woodsmoke-700 dark:text-woodsmoke-300 text-xl"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white dark:bg-woodsmoke-900 border-t border-woodsmoke-200 dark:border-woodsmoke-700">
+      <div class="px-4 pt-4 pb-6 space-y-4">
+        <a href="#home" class="block py-2 font-medium text-woodsmoke-900 dark:text-woodsmoke-50 hover:text-emerald-500">Home</a>
+        <a href="#dashboard" class="block py-2 font-medium text-woodsmoke-900 dark:text-woodsmoke-50 hover:text-emerald-500">Dashboard</a>
+        <a href="#features" class="block py-2 font-medium text-woodsmoke-900 dark:text-woodsmoke-50 hover:text-emerald-500">Features</a>
+        <a href="#reports" class="block py-2 font-medium text-woodsmoke-900 dark:text-woodsmoke-50 hover:text-emerald-500">Reports</a>
+        <a href="#pricing" class="block py-2 font-medium text-woodsmoke-900 dark:text-woodsmoke-50 hover:text-emerald-500">Pricing</a>
+        <a href="#contact" class="block py-2 font-medium text-woodsmoke-900 dark:text-woodsmoke-50 hover:text-emerald-500">Contact</a>
+        <div class="pt-4 mt-4 border-t border-woodsmoke-200 dark:border-woodsmoke-700">
+          <button class="w-full px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors">
+            Sign In
+          </button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section id="home" class="pt-16 min-h-screen flex items-center relative overflow-hidden">
+    <div class="absolute inset-0 bg-gradient-to-br from-emerald-50/50 to-woodsmoke-100 dark:from-woodsmoke-900 dark:to-woodsmoke-800"></div>
+    <div class="absolute top-20 -right-20 w-80 h-80 bg-emerald-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 dark:bg-emerald-900/20"></div>
+    <div class="absolute -bottom-20 -left-20 w-80 h-80 bg-woodsmoke-300 rounded-full mix-blend-multiply filter blur-3xl opacity-20 dark:bg-woodsmoke-700/30"></div>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div class="space-y-8">
+          <div class="space-y-4">
+            <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm font-medium dark:bg-emerald-900/30 dark:text-emerald-300">
+              Financial Intelligence Platform
+            </span>
+            <h1 class="text-4xl md:text-6xl font-bold leading-tight">
+              Transform Your Financial
+              <span class="text-emerald-500 block">Decision-Making</span>
+            </h1>
+            <p class="text-xl text-woodsmoke-700 dark:text-woodsmoke-300 max-w-2xl">
+              Real-time analytics, expense tracking, and forecasting for small businesses. Make smarter financial decisions with actionable insights.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-4">
+            <a href="#dashboard" class="px-8 py-4 bg-emerald-500 hover:bg-emerald-600 text-white font-semibold rounded-lg transition-all duration-300 transform hover:scale-105 shadow-lg hover:shadow-emerald-glow">
+              View Dashboard
+            </a>
+            <a href="#features" class="px-8 py-4 border-2 border-emerald-500 text-emerald-600 hover:bg-emerald-50 font-semibold rounded-lg transition-colors dark:text-emerald-400 dark:hover:bg-emerald-900/20">
+              Explore Features
+            </a>
+          </div>
+          
+          <div class="pt-8 border-t border-woodsmoke-200 dark:border-woodsmoke-700 mt-8">
+            <div class="flex items-center space-x-4">
+              <div class="flex -space-x-2">
+                <img src="https://placehold.co/40x40/7c684d/white?text=J" class="w-10 h-10 rounded-full border-2 border-white dark:border-woodsmoke-900" alt="User">
+                <img src="https://placehold.co/40x40/10b981/white?text=A" class="w-10 h-10 rounded-full border-2 border-white dark:border-woodsmoke-900" alt="User">
+                <img src="https://placehold.co/40x40/7c684d/white?text=S" class="w-10 h-10 rounded-full border-2 border-white dark:border-woodsmoke-900" alt="User">
+              </div>
+              <div>
+                <p class="font-medium">Join 2,500+ businesses</p>
+                <p class="text-woodsmoke-500 dark:text-woodsmoke-400 text-sm">Trusted by growing companies worldwide</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="relative">
+          <div class="gradient-border rounded-3xl p-1">
+            <div class="bg-white dark:bg-woodsmoke-900 rounded-3xl overflow-hidden">
+              <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-700">
+                <div class="flex justify-between items-center">
+                  <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50">Financial Overview</h3>
+                  <span class="text-sm text-emerald-500 font-medium">Real-time Data</span>
+                </div>
+              </div>
+              <div class="p-6">
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                  <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-xl p-4 text-center">
+                    <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400">Monthly Revenue</p>
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 animated-number" data-value="42850">$42,850</p>
+                  </div>
+                  <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-xl p-4 text-center">
+                    <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400">Expenses</p>
+                    <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1 animated-number" data-value="24320">$24,320</p>
+                  </div>
+                  <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-xl p-4 text-center col-span-2">
+                    <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400">Net Profit</p>
+                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1 animated-number" data-value="18530">$18,530</p>
+                    <span class="inline-flex items-center text-emerald-500 text-sm mt-1">
+                      <i class="fa-solid fa-arrow-up mr-1"></i> 28.1% from last month
+                    </span>
+                  </div>
+                </div>
+                <div class="chart-container">
+                  <canvas id="heroChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard Section -->
+  <section id="dashboard" class="py-20 bg-white dark:bg-woodsmoke-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4 text-woodsmoke-900 dark:text-woodsmoke-50">Intelligent Financial Dashboard</h2>
+        <p class="text-xl text-woodsmoke-600 dark:text-woodsmoke-300 max-w-3xl mx-auto">
+          Real-time insights with beautiful visualizations to understand your business performance at a glance
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+        <div class="gradient-border rounded-2xl p-1">
+          <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl p-6 h-full">
+            <div class="flex justify-between items-center mb-6">
+              <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50">Revenue Forecast</h3>
+              <div class="flex space-x-2">
+                <button class="px-3 py-1 bg-woodsmoke-100 text-woodsmoke-700 rounded-md text-sm hover:bg-woodsmoke-200 dark:bg-woodsmoke-800 dark:text-woodsmoke-300 dark:hover:bg-woodsmoke-700">MTD</button>
+                <button class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-md text-sm font-medium hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300">QTD</button>
+                <button class="px-3 py-1 bg-woodsmoke-100 text-woodsmoke-700 rounded-md text-sm hover:bg-woodsmoke-200 dark:bg-woodsmoke-800 dark:text-woodsmoke-300 dark:hover:bg-woodsmoke-700">YTD</button>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="forecastChart"></canvas>
+            </div>
+            <div class="mt-6 grid grid-cols-3 gap-4 text-center">
+              <div>
+                <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400">Projected Revenue</p>
+                <p class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">$58,200</p>
+              </div>
+              <div>
+                <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400">Growth Rate</p>
+                <p class="text-lg font-bold text-woodsmoke-900 dark:text-woodsmoke-50 mt-1">18.7%</p>
+              </div>
+              <div>
+                <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400">Confidence</p>
+                <p class="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">92%</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="space-y-8">
+          <div class="gradient-border rounded-2xl p-1">
+            <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl p-6">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50">Expense Categories</h3>
+                <button class="text-emerald-500 hover:text-emerald-600 text-sm font-medium flex items-center">
+                  View Details <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>
+                </button>
+              </div>
+              <div class="chart-container">
+                <canvas id="expenseChart"></canvas>
+              </div>
+            </div>
+          </div>
+          
+          <div class="gradient-border rounded-2xl p-1">
+            <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl p-6">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50">Cash Flow</h3>
+                <span class="px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-medium dark:bg-emerald-900/30 dark:text-emerald-300">
+                  Healthy
+                </span>
+              </div>
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span class="text-sm font-medium">Operating Cash Flow</span>
+                    <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">$15,280</span>
+                  </div>
+                  <div class="w-full bg-woodsmoke-200 rounded-full h-2 dark:bg-woodsmoke-700">
+                    <div class="bg-emerald-500 h-2 rounded-full" style="width: 78%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span class="text-sm font-medium">Investing Activities</span>
+                    <span class="text-sm font-medium text-rose-600 dark:text-rose-400">-$3,450</span>
+                  </div>
+                  <div class="w-full bg-woodsmoke-200 rounded-full h-2 dark:bg-woodsmoke-700">
+                    <div class="bg-rose-500 h-2 rounded-full" style="width: 18%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <span class="text-sm font-medium">Financing Activities</span>
+                    <span class="text-sm font-medium text-emerald-600 dark:text-emerald-400">$8,750</span>
+                  </div>
+                  <div class="w-full bg-woodsmoke-200 rounded-full h-2 dark:bg-woodsmoke-700">
+                    <div class="bg-emerald-500 h-2 rounded-full" style="width: 45%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="text-center">
+        <button class="px-8 py-3 bg-woodsmoke-900 hover:bg-woodsmoke-800 text-white font-medium rounded-lg transition-colors dark:bg-woodsmoke-700 dark:hover:bg-woodsmoke-600">
+          View Full Dashboard
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section id="features" class="py-20 bg-woodsmoke-50 dark:bg-woodsmoke-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4 text-woodsmoke-900 dark:text-woodsmoke-50">Powerful Features</h2>
+        <p class="text-xl text-woodsmoke-600 dark:text-woodsmoke-300 max-w-3xl mx-auto">
+          Everything you need to manage your finances in one elegant platform
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- Feature 1 -->
+        <div class="feature-card bg-white dark:bg-woodsmoke-900 rounded-2xl p-8 shadow-md border border-woodsmoke-100 dark:border-woodsmoke-800">
+          <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 dark:bg-emerald-900/30">
+            <i class="fa-solid fa-chart-pie text-emerald-600 text-xl dark:text-emerald-400"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-woodsmoke-900 dark:text-woodsmoke-50">Real-time Analytics</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Monitor your financial health with live dashboards that update automatically as transactions occur.
+          </p>
+          <ul class="space-y-2 text-woodsmoke-600 dark:text-woodsmoke-300">
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Live revenue tracking</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Real-time expense categorization</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Automated cash flow monitoring</span>
+            </li>
+          </ul>
+        </div>
+        
+        <!-- Feature 2 -->
+        <div class="feature-card bg-white dark:bg-woodsmoke-900 rounded-2xl p-8 shadow-md border border-woodsmoke-100 dark:border-woodsmoke-800">
+          <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 dark:bg-emerald-900/30">
+            <i class="fa-solid fa-crystal-ball text-emerald-600 text-xl dark:text-emerald-400"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-woodsmoke-900 dark:text-woodsmoke-50">AI-Powered Forecasting</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Predict future revenue and expenses with machine learning models trained on your historical data.
+          </p>
+          <ul class="space-y-2 text-woodsmoke-600 dark:text-woodsmoke-300">
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>30/60/90 day revenue projections</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Expense anomaly detection</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Scenario planning tools</span>
+            </li>
+          </ul>
+        </div>
+        
+        <!-- Feature 3 -->
+        <div class="feature-card bg-white dark:bg-woodsmoke-900 rounded-2xl p-8 shadow-md border border-woodsmoke-100 dark:border-woodsmoke-800">
+          <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 dark:bg-emerald-900/30">
+            <i class="fa-solid fa-file-invoice-dollar text-emerald-600 text-xl dark:text-emerald-400"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-woodsmoke-900 dark:text-woodsmoke-50">Expense Management</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Track every penny with smart categorization, receipt scanning, and automated expense reports.
+          </p>
+          <ul class="space-y-2 text-woodsmoke-600 dark:text-woodsmoke-300">
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Receipt scanning with OCR</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Automated category assignment</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Multi-currency support</span>
+            </li>
+          </ul>
+        </div>
+        
+        <!-- Feature 4 -->
+        <div class="feature-card bg-white dark:bg-woodsmoke-900 rounded-2xl p-8 shadow-md border border-woodsmoke-100 dark:border-woodsmoke-800">
+          <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 dark:bg-emerald-900/30">
+            <i class="fa-solid fa-file-export text-emerald-600 text-xl dark:text-emerald-400"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-woodsmoke-900 dark:text-woodsmoke-50">Comprehensive Reporting</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Generate professional financial reports with a single click for tax season or investor meetings.
+          </p>
+          <ul class="space-y-2 text-woodsmoke-600 dark:text-woodsmoke-300">
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Income statements</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Balance sheets</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Cash flow statements</span>
+            </li>
+          </ul>
+        </div>
+        
+        <!-- Feature 5 -->
+        <div class="feature-card bg-white dark:bg-woodsmoke-900 rounded-2xl p-8 shadow-md border border-woodsmoke-100 dark:border-woodsmoke-800">
+          <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 dark:bg-emerald-900/30">
+            <i class="fa-solid fa-shield-halved text-emerald-600 text-xl dark:text-emerald-400"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-woodsmoke-900 dark:text-woodsmoke-50">Bank-Level Security</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Your financial data is protected with enterprise-grade encryption and strict compliance standards.
+          </p>
+          <ul class="space-y-2 text-woodsmoke-600 dark:text-woodsmoke-300">
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>End-to-end encryption</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>SOC 2 Type II compliant</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>GDPR & CCPA ready</span>
+            </li>
+          </ul>
+        </div>
+        
+        <!-- Feature 6 -->
+        <div class="feature-card bg-white dark:bg-woodsmoke-900 rounded-2xl p-8 shadow-md border border-woodsmoke-100 dark:border-woodsmoke-800">
+          <div class="w-14 h-14 rounded-xl bg-emerald-100 flex items-center justify-center mb-6 dark:bg-emerald-900/30">
+            <i class="fa-solid fa-mobile-screen text-emerald-600 text-xl dark:text-emerald-400"></i>
+          </div>
+          <h3 class="text-xl font-bold mb-3 text-woodsmoke-900 dark:text-woodsmoke-50">Mobile App</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Access your financial data on the go with our iOS and Android apps with full offline support.
+          </p>
+          <ul class="space-y-2 text-woodsmoke-600 dark:text-woodsmoke-300">
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Real-time mobile notifications</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Expense capture via camera</span>
+            </li>
+            <li class="flex items-start">
+              <i class="fa-solid fa-circle text-emerald-500 text-xs mt-1 mr-2"></i>
+              <span>Biometric authentication</span>
+            </li>
+          </ul>
+          <div class="mt-6 flex space-x-4">
+            <a href="#" class="flex items-center space-x-2 text-sm text-woodsmoke-600 hover:text-woodsmoke-900 dark:text-woodsmoke-300 dark:hover:text-white">
+              <i class="fa-brands fa-apple text-2xl"></i>
+              <span>App Store</span>
+            </a>
+            <a href="#" class="flex items-center space-x-2 text-sm text-woodsmoke-600 hover:text-woodsmoke-900 dark:text-woodsmoke-300 dark:hover:text-white">
+              <i class="fa-brands fa-google-play text-2xl"></i>
+              <span>Play Store</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Reports & Integrations Section -->
+  <section id="reports" class="py-20 bg-white dark:bg-woodsmoke-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4 text-woodsmoke-900 dark:text-woodsmoke-50">Comprehensive Reporting</h2>
+        <p class="text-xl text-woodsmoke-600 dark:text-woodsmoke-300 max-w-3xl mx-auto">
+          Generate professional financial reports and connect with your favorite business tools
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+        <div class="space-y-8">
+          <div class="gradient-border rounded-2xl p-1">
+            <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl p-6">
+              <div class="flex items-center mb-4">
+                <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center mr-4 dark:bg-emerald-900/30">
+                  <i class="fa-solid fa-file-lines text-emerald-600 dark:text-emerald-400"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50">Customizable Reports</h3>
+                  <p class="text-woodsmoke-500 dark:text-woodsmoke-400">Generate in PDF, Excel, or CSV formats</p>
+                </div>
+              </div>
+              
+              <div class="space-y-4 mt-6">
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
+                  <span>Profit & Loss Statements</span>
+                </div>
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
+                  <span>Balance Sheets</span>
+                </div>
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
+                  <span>Cash Flow Forecasts</span>
+                </div>
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
+                  <span>Tax Preparation Reports</span>
+                </div>
+                <div class="flex items-center">
+                  <div class="w-3 h-3 rounded-full bg-emerald-500 mr-3"></div>
+                  <span>Department Budget Analysis</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-xl p-4 text-center border border-woodsmoke-200 dark:border-woodsmoke-700">
+              <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mb-1">98%</div>
+              <p class="text-sm text-woodsmoke-600 dark:text-woodsmoke-300">Report Accuracy</p>
+            </div>
+            <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-xl p-4 text-center border border-woodsmoke-200 dark:border-woodsmoke-700">
+              <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mb-1">2 min</div>
+              <p class="text-sm text-woodsmoke-600 dark:text-woodsmoke-300">Avg. Report Generation</p>
+            </div>
+          </div>
+          
+          <button class="w-full px-6 py-3 bg-woodsmoke-900 hover:bg-woodsmoke-800 text-white font-medium rounded-lg transition-colors dark:bg-woodsmoke-700 dark:hover:bg-woodsmoke-600">
+            View Sample Reports
+          </button>
+        </div>
+        
+        <div class="space-y-8">
+          <div class="gradient-border rounded-2xl p-1">
+            <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl p-6">
+              <div class="flex items-center mb-4">
+                <div class="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center mr-4 dark:bg-emerald-900/30">
+                  <i class="fa-solid fa-plug text-emerald-600 dark:text-emerald-400"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50">Seamless Integrations</h3>
+                  <p class="text-woodsmoke-500 dark:text-woodsmoke-400">Connect with 50+ business tools</p>
+                </div>
+              </div>
+              
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mt-6">
+                <div class="flex flex-col items-center p-3 bg-woodsmoke-50 rounded-lg dark:bg-woodsmoke-800/50">
+                  <img src="https://placehold.co/40x40/7c684d/white?text=Q" alt="QuickBooks" class="w-8 h-8 mb-2 rounded">
+                  <span class="text-xs font-medium text-center">QuickBooks</span>
+                </div>
+                <div class="flex flex-col items-center p-3 bg-woodsmoke-50 rounded-lg dark:bg-woodsmoke-800/50">
+                  <img src="https://placehold.co/40x40/7c684d/white?text=X" alt="Xero" class="w-8 h-8 mb-2 rounded">
+                  <span class="text-xs font-medium text-center">Xero</span>
+                </div>
+                <div class="flex flex-col items-center p-3 bg-woodsmoke-50 rounded-lg dark:bg-woodsmoke-800/50">
+                  <img src="https://placehold.co/40x40/7c684d/white?text=S" alt="Stripe" class="w-8 h-8 mb-2 rounded">
+                  <span class="text-xs font-medium text-center">Stripe</span>
+                </div>
+                <div class="flex flex-col items-center p-3 bg-woodsmoke-50 rounded-lg dark:bg-woodsmoke-800/50">
+                  <img src="https://placehold.co/40x40/7c684d/white?text=P" alt="PayPal" class="w-8 h-8 mb-2 rounded">
+                  <span class="text-xs font-medium text-center">PayPal</span>
+                </div>
+                <div class="flex flex-col items-center p-3 bg-woodsmoke-50 rounded-lg dark:bg-woodsmoke-800/50">
+                  <img src="https://placehold.co/40x40/7c684d/white?text=S" alt="Shopify" class="w-8 h-8 mb-2 rounded">
+                  <span class="text-xs font-medium text-center">Shopify</span>
+                </div>
+                <div class="flex flex-col items-center p-3 bg-woodsmoke-50 rounded-lg dark:bg-woodsmoke-800/50">
+                  <img src="https://placehold.co/40x40/7c684d/white?text=G" alt="Google Sheets" class="w-8 h-8 mb-2 rounded">
+                  <span class="text-xs font-medium text-center">Google Sheets</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-2xl p-6 border border-dashed border-woodsmoke-300 dark:border-woodsmoke-700">
+            <div class="flex items-start">
+              <div class="flex-shrink-0 mt-1">
+                <i class="fa-solid fa-lightbulb text-emerald-500 text-xl"></i>
+              </div>
+              <div class="ml-4">
+                <h3 class="font-bold text-lg text-woodsmoke-900 dark:text-woodsmoke-50 mb-2">API Access Included</h3>
+                <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-3">
+                  Build custom integrations with our RESTful API. Webhooks, OAuth 2.0, and comprehensive documentation included with all plans.
+                </p>
+                <a href="#" class="text-emerald-600 hover:text-emerald-700 font-medium flex items-center dark:text-emerald-400 dark:hover:text-emerald-300">
+                  View API Documentation <i class="fa-solid fa-arrow-right ml-1 text-xs"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="py-20 bg-woodsmoke-50 dark:bg-woodsmoke-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm font-medium mb-4 dark:bg-emerald-900/30 dark:text-emerald-300">
+          Simple, Transparent Pricing
+        </span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4 text-woodsmoke-900 dark:text-woodsmoke-50">Flexible Plans for Every Business</h2>
+        <p class="text-xl text-woodsmoke-600 dark:text-woodsmoke-300 max-w-3xl mx-auto">
+          Start with a free trial, then choose the plan that fits your business needs
+        </p>
+      </div>
+      
+      <div class="flex justify-center mb-12">
+        <div class="bg-white dark:bg-woodsmoke-800 rounded-full p-1 inline-flex">
+          <button class="px-6 py-2 text-sm font-medium rounded-full bg-emerald-500 text-white">Monthly</button>
+          <button class="px-6 py-2 text-sm font-medium rounded-full text-woodsmoke-700 hover:bg-woodsmoke-100 dark:text-woodsmoke-300 dark:hover:bg-woodsmoke-700">Annual <span class="text-emerald-500">(-20%)</span></button>
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <!-- Basic Plan -->
+        <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl shadow-md border border-woodsmoke-200 dark:border-woodsmoke-800 overflow-hidden hover:shadow-lg transition-all duration-300">
+          <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-800">
+            <h3 class="text-xl font-bold text-woodsmoke-900 dark:text-woodsmoke-50">Starter</h3>
+            <p class="text-woodsmoke-500 dark:text-woodsmoke-400 mt-1">Perfect for freelancers & solo entrepreneurs</p>
+          </div>
+          <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-800">
+            <div class="text-center">
+              <span class="text-4xl font-bold text-emerald-600 dark:text-emerald-400">$19</span>
+              <span class="text-woodsmoke-500 dark:text-woodsmoke-400">/month</span>
+              <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400 mt-1">Billed monthly</p>
+            </div>
+            <button class="mt-6 w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors">
+              Start Free Trial
+            </button>
+          </div>
+          <div class="p-6">
+            <ul class="space-y-3">
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Up to 5 bank accounts</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Basic expense categorization</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Standard financial reports</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Mobile app access</span>
+              </li>
+              <li class="flex items-start text-woodsmoke-400 dark:text-woodsmoke-500">
+                <i class="fa-solid fa-times-circle text-woodsmoke-300 dark:text-woodsmoke-600 mt-1 mr-3"></i>
+                <span class="line-through">AI forecasting</span>
+              </li>
+              <li class="flex items-start text-woodsmoke-400 dark:text-woodsmoke-500">
+                <i class="fa-solid fa-times-circle text-woodsmoke-300 dark:text-woodsmoke-600 mt-1 mr-3"></i>
+                <span class="line-through">Custom report templates</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        
+        <!-- Professional Plan (Recommended) -->
+        <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl shadow-lg border-2 border-emerald-500 relative overflow-hidden">
+          <div class="absolute top-0 right-0 bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+            MOST POPULAR
+          </div>
+          <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-800">
+            <h3 class="text-xl font-bold text-woodsmoke-900 dark:text-woodsmoke-50">Professional</h3>
+            <p class="text-woodsmoke-500 dark:text-woodsmoke-400 mt-1">Ideal for growing small businesses</p>
+          </div>
+          <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-800">
+            <div class="text-center">
+              <span class="text-4xl font-bold text-emerald-600 dark:text-emerald-400">$49</span>
+              <span class="text-woodsmoke-500 dark:text-woodsmoke-400">/month</span>
+              <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400 mt-1">Billed monthly</p>
+            </div>
+            <button class="mt-6 w-full px-4 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors">
+              Start Free Trial
+            </button>
+          </div>
+          <div class="p-6">
+            <ul class="space-y-3">
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Unlimited bank accounts</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Smart expense categorization</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Advanced financial reports</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Real-time dashboard</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>AI revenue forecasting</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Priority email support</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+        
+        <!-- Enterprise Plan -->
+        <div class="bg-white dark:bg-woodsmoke-900 rounded-2xl shadow-md border border-woodsmoke-200 dark:border-woodsmoke-800 overflow-hidden hover:shadow-lg transition-all duration-300">
+          <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-800">
+            <h3 class="text-xl font-bold text-woodsmoke-900 dark:text-woodsmoke-50">Enterprise</h3>
+            <p class="text-woodsmoke-500 dark:text-woodsmoke-400 mt-1">For established businesses with complex needs</p>
+          </div>
+          <div class="p-6 border-b border-woodsmoke-200 dark:border-woodsmoke-800">
+            <div class="text-center">
+              <span class="text-4xl font-bold text-emerald-600 dark:text-emerald-400">$99</span>
+              <span class="text-woodsmoke-500 dark:text-woodsmoke-400">/month</span>
+              <p class="text-sm text-woodsmoke-500 dark:text-woodsmoke-400 mt-1">Billed monthly</p>
+            </div>
+            <button class="mt-6 w-full px-4 py-3 bg-woodsmoke-900 hover:bg-woodsmoke-800 text-white font-medium rounded-lg transition-colors dark:bg-woodsmoke-700 dark:hover:bg-woodsmoke-600">
+              Contact Sales
+            </button>
+          </div>
+          <div class="p-6">
+            <ul class="space-y-3">
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Everything in Professional</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Multi-company management</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Custom role permissions</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Dedicated account manager</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>Custom API integrations</span>
+              </li>
+              <li class="flex items-start">
+                <i class="fa-solid fa-check-circle text-emerald-500 mt-1 mr-3"></i>
+                <span>24/7 phone support</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      
+      <div class="mt-16 text-center max-w-3xl mx-auto">
+        <div class="bg-woodsmoke-50 dark:bg-woodsmoke-800/50 rounded-xl p-6 border border-dashed border-woodsmoke-300 dark:border-woodsmoke-700">
+          <h3 class="text-xl font-bold mb-2 text-woodsmoke-900 dark:text-woodsmoke-50">Not sure which plan is right for you?</h3>
+          <p class="text-woodsmoke-600 dark:text-woodsmoke-300 mb-4">
+            Take our 2-minute quiz to find the perfect plan for your business needs.
+          </p>
+          <button class="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-medium rounded-lg transition-colors">
+            Take the Quiz
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Testimonials Section -->
+  <section class="py-20 bg-white dark:bg-woodsmoke-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 rounded-full text-sm font-medium mb-4 dark:bg-emerald-900/30 dark:text-emerald-300">
+          Trusted by Industry Leaders
+        </span>
+        <h2 class="text-3xl md:text-4xl font-bold mb-4 text-woodsmoke-900 dark:text-woodsmoke-50">What Our Clients Say</h2>
+        <p class="text-xl text-woodsmoke-600 dark:text-woodsmoke-300 max-w-3xl mx-auto">
+          Join thousands of satisfied business owners who transformed their financial management with FinTrack
+        </p>
+      </div>
+      
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Testimonial 1 -->
+        <div class="bg-woodsmoke-50 dark:bg-woodsmoke-900 rounded-2xl p-8 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-200 rounded-bl-full opacity-20 dark:bg-emerald-900/30"></div>
+          <div class="relative z-10">
+            <div class="flex items-center mb-4">
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg mr-4">
+                JM
+              </div>
+              <div>
+                <h4 class="font-bold text-woodsmoke-900 dark:text-woodsmoke-50">Jessica Miller</h4>
+                <p class="text-woodsmoke-500 dark:text-woodsmoke-400">Founder, Bloom & Grow Co.</p>
+              </div>
+            </div>
+            <div class="flex text-amber-400 mb-3">
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+            </div>
+            <p class="text-woodsmoke-600 dark:text-woodsmoke-300 italic">
+              "FinTrack has transformed how we manage finances. We saved over 15 hours monthly on accounting tasks and discovered $8K in unnecessary expenses during our first month!"
+            </p>
+          </div>
+        </div>
+        
+        <!-- Testimonial 2 -->
+        <div class="bg-woodsmoke-50 dark:bg-woodsmoke-900 rounded-2xl p-8 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-200 rounded-bl-full opacity-20 dark:bg-emerald-900/30"></div>
+          <div class="relative z-10">
+            <div class="flex items-center mb-4">
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg mr-4">
+                DR
+              </div>
+              <div>
+                <h4 class="font-bold text-woodsmoke-900 dark:text-woodsmoke-50">David Reynolds</h4>
+                <p class="text-woodsmoke-500 dark:text-woodsmoke-400">CFO, TechNova Solutions</p>
+              </div>
+            </div>
+            <div class="flex text-amber-400 mb-3">
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+            </div>
+            <p class="text-woodsmoke-600 dark:text-woodsmoke-300 italic">
+              "The forecasting accuracy is remarkable. We've improved our cash flow management by 30% and made better strategic decisions with the actionable insights from FinTrack."
+            </p>
+          </div>
+        </div>
+        
+        <!-- Testimonial 3 -->
+        <div class="bg-woodsmoke-50 dark:bg-woodsmoke-900 rounded-2xl p-8 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-200 rounded-bl-full opacity-20 dark:bg-emerald-900/30"></div>
+          <div class="relative z-10">
+            <div class="flex items-center mb-4">
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center text-white font-bold text-lg mr-4">
+                ST
+              </div>
+              <div>
+                <h4 class="font-bold text-woodsmoke-900 dark:text-woodsmoke-50">Sarah Thompson</h4>
+                <p class="text-woodsmoke-500 dark:text-woodsmoke-400">CEO, Urban Eats</p>
+              </div>
+            </div>
+            <div class="flex text-amber-400 mb-3">
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+              <i class="fa-solid fa-star"></i>
+            </div>
+            <p class="text-woodsmoke-600 dark:text-woodsmoke-300 italic">
+              "As a restaurant owner, managing expenses was always chaotic. FinTrack's receipt scanning and category tracking saved us countless hours and helped us identify cost-saving opportunities we never knew existed."
+            </p>
+          </div>
+        </div>
+      </div>
+      
+      <div class="mt-16 text-center">
+        <button class="px-8 py-4 bg-woodsmoke-900 hover:bg-woodsmoke-800 text-white font-medium rounded-lg transition-colors flex items-center justify-center mx-auto dark:bg-woodsmoke-700 dark:hover:bg-woodsmoke-600">
+          <i class="fa-solid fa-play mr-2"></i> Watch Customer Success Stories
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Contact Section -->
+  <section id="contact" class="py-20 bg-woodsmoke-900">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl md:text-4xl font-bold mb-4 text-white">Ready to Transform Your Financial Management?</h2>
+        <p class="text-xl text-woodsmoke-200 max-w-3xl mx-auto">
+          Start your free 14-day trial today. No credit card required. Cancel anytime.
+        </p>
+      </div>
+      
+      <div class="max-w-4xl mx-auto bg-woodsmoke-800 rounded-2xl p-8 md:p-12 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          <div>
+            <h3 class="text-2xl font-bold text-white mb-6">Get Started Today</h3>
+            <p class="text-woodsmoke-300 mb-8">
+              Join thousands of businesses that trust FinTrack to simplify their financial management and make data-driven decisions.
+            </p>
+            
+            <div class="space-y-6 mb-8">
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mt-1">
+                  <i class="fa-solid fa-check-circle text-emerald-400 text-xl"></i>
+                </div>
+                <div class="ml-4">
+                  <h4 class="font-bold text-white mb-1">14-Day Free Trial</h4>
+                  <p class="text-woodsmoke-300">Full access to all features with no credit card required</p>
+                </div>
+              </div>
+              
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mt-1">
+                  <i class="fa-solid fa-check-circle text-emerald-400 text-xl"></i>
+                </div>
+                <div class="ml-4">
+                  <h4 class="font-bold text-white mb-1">Cancel Anytime</h4>
+                  <p class="text-woodsmoke-300">No long-term contracts or hidden fees</p>
+                </div>
+              </div>
+              
+              <div class="flex items-start">
+                <div class="flex-shrink-0 mt-1">
+                  <i class="fa-solid fa-check-circle text-emerald-400 text-xl"></i>
+                </div>
+                <div class="ml-4">
+                  <h4 class="font-bold text-white mb-1">Dedicated Support</h4>
+                  <p class="text-woodsmoke-300">Email and chat support included with all plans</p>
+                </div>
+              </div>
+            </div>
+            
+            <div class="bg-woodsmoke-700 rounded-xl p-6 border border-woodsmoke-600">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 mr-4">
+                  <i class="fa-solid fa-shield-halved text-emerald-400 text-3xl"></i>
+                </div>
+                <div>
+                  <p class="font-medium text-white">Bank-level security</p>
+                  <p class="text-woodsmoke-300 text-sm">Your data is encrypted and protected</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div>
+            <div class="bg-woodsmoke-700 rounded-xl p-6">
+              <form>
+                <div class="mb-6">
+                  <label for="name" class="block text-woodsmoke-200 mb-2">Full Name</label>
+                  <input type="text" id="name" class="w-full bg-woodsmoke-600 border border-woodsmoke-500 text-white rounded-lg px-4 py-3 focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder="John Doe">
+                </div>
+                
+                <div class="mb-6">
+                  <label for="email" class="block text-woodsmoke-200 mb-2">Business Email</label>
+                  <input type="email" id="email" class="w-full bg-woodsmoke-600 border border-woodsmoke-500 text-white rounded-lg px-4 py-3 focus:ring-2 focus:ring-emerald-500 focus:border-transparent" placeholder="john@business.com">
+                </div>
+                
+                <div class="mb-6">
+                  <label for="business" class="block text-woodsmoke-200 mb-2">Business Type</label>
+                  <select id="business" class="w-full bg-woodsmoke-600 border border-woodsmoke-500 text-white rounded-lg px-4 py-3 focus:ring-2 focus:ring-emerald-500 focus:border-transparent">
+                    <option selected>Select your business type</option>
+                    <option>Sole Proprietorship</option>
+                    <option>Partnership</option>
+                    <option>LLC</option>
+                    <option>Corporation</option>
+                    <option>Non-profit</option>
+                  </select>
+                </div>
+                
+                <div class="mb-6">
+                  <label class="flex items-center text-woodsmoke-200">
+                    <input type="checkbox" class="form-checkbox rounded border-woodsmoke-500 bg-woodsmoke-600 text-emerald-500 focus:ring-emerald-500">
+                    <span class="ml-2">I agree to the <a href="#" class="text-emerald-400 hover:underline">Terms of Service</a> and <a href="#" class="text-emerald-400 hover:underline">Privacy Policy</a></span>
+                  </label>
+                </div>
+                
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-6 rounded-lg transition-colors transform hover:scale-105 shadow-lg hover:shadow-emerald-glow">
+                  Start 14-Day Free Trial
+                </button>
+              </form>
+              
+              <div class="mt-6 pt-6 border-t border-woodsmoke-600 text-center">
+                <p class="text-woodsmoke-300 mb-2">Prefer to get in touch another way?</p>
+                <div class="flex justify-center space-x-6">
+                  <a href="mailto:support@fintrack.com" class="flex items-center text-emerald-400 hover:text-emerald-300">
+                    <i class="fa-solid fa-envelope mr-2"></i> support@fintrack.com
+                  </a>
+                  <a href="tel:+18005551234" class="flex items-center text-emerald-400 hover:text-emerald-300">
+                    <i class="fa-solid fa-phone mr-2"></i> +1 (800) 555-1234
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-woodsmoke-950 text-woodsmoke-300 pt-20 pb-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
+        <div>
+          <div class="flex items-center space-x-2 mb-6">
+            <div class="bg-gradient-to-r from-emerald-500 to-emerald-700 w-10 h-10 rounded-lg flex items-center justify-center">
+              <i class="fa-solid fa-chart-line text-white text-lg"></i>
+            </div>
+            <span class="text-xl font-bold text-white">FinTrack</span>
+          </div>
+          <p class="mb-6 max-w-xs">
+            Real-time financial analytics and reporting for small businesses. Make smarter decisions with actionable insights.
+          </p>
+          <div class="flex space-x-4">
+            <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">
+              <i class="fa-brands fa-twitter text-xl"></i>
+            </a>
+            <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">
+              <i class="fa-brands fa-linkedin text-xl"></i>
+            </a>
+            <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">
+              <i class="fa-brands fa-facebook text-xl"></i>
+            </a>
+            <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">
+              <i class="fa-brands fa-instagram text-xl"></i>
+            </a>
+          </div>
+        </div>
+        
+        <div>
+          <h3 class="text-lg font-bold text-white mb-6">Product</h3>
+          <ul class="space-y-3">
+            <li><a href="#dashboard" class="hover:text-white transition-colors">Dashboard</a></li>
+            <li><a href="#features" class="hover:text-white transition-colors">Features</a></li>
+            <li><a href="#reports" class="hover:text-white transition-colors">Reporting Tools</a></li>
+            <li><a href="#pricing" class="hover:text-white transition-colors">Pricing</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Integrations</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">API Documentation</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h3 class="text-lg font-bold text-white mb-6">Resources</h3>
+          <ul class="space-y-3">
+            <li><a href="#" class="hover:text-white transition-colors">Blog</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">User Guides</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Video Tutorials</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Case Studies</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Community</a></li>
+          </ul>
+        </div>
+        
+        <div>
+          <h3 class="text-lg font-bold text-white mb-6">Company</h3>
+          <ul class="space-y-3">
+            <li><a href="#" class="hover:text-white transition-colors">About Us</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Careers</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Partners</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Security</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Compliance</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Contact</a></li>
+          </ul>
+        </div>
+      </div>
+      
+      <div class="pt-12 mt-12 border-t border-woodsmoke-800 text-center">
+        <p class="text-woodsmoke-400 mb-4">
+          © 2024 FinTrack Analytics. All rights reserved.
+        </p>
+        <div class="flex flex-wrap justify-center space-x-6 space-y-2">
+          <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">Terms of Service</a>
+          <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">Privacy Policy</a>
+          <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">Cookie Policy</a>
+          <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">Security</a>
+          <a href="#" class="text-woodsmoke-400 hover:text-white transition-colors">Status</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Demo Announcement -->
+  <div class="fixed bottom-6 right-6 z-50 animate-bounce">
+    <div class="bg-gradient-to-r from-emerald-500 to-emerald-700 rounded-xl shadow-lg p-4 max-w-xs">
+      <div class="flex items-center">
+        <div class="flex-shrink-0 mr-3">
+          <i class="fa-solid fa-gift text-white text-2xl"></i>
+        </div>
+        <div>
+          <p class="font-bold text-white mb-1">Free Demo Available!</p>
+          <p class="text-emerald-100 text-sm">See FinTrack in action with a personalized demo</p>
+        </div>
+        <button class="ml-4 text-emerald-100 hover:text-white">
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Theme Toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    const themeIcon = document.getElementById('theme-icon');
+    const htmlElement = document.documentElement;
+    
+    // Check for saved theme preference or respect OS preference
+    const savedTheme = localStorage.getItem('fintrack-theme');
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    
+    if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+      htmlElement.classList.add('dark');
+      themeIcon.className = 'fa-regular fa-sun text-emerald-500';
+    } else {
+      htmlElement.classList.remove('dark');
+      themeIcon.className = 'fa-regular fa-moon text-emerald-500';
+    }
+    
+    themeToggle.addEventListener('click', () => {
+      htmlElement.classList.toggle('dark');
+      const isDark = htmlElement.classList.contains('dark');
+      localStorage.setItem('fintrack-theme', isDark ? 'dark' : 'light');
+      
+      if (isDark) {
+        themeIcon.className = 'fa-regular fa-sun text-emerald-500';
+      } else {
+        themeIcon.className = 'fa-regular fa-moon text-emerald-500';
+      }
+    });
+    
+    // Mobile Menu Toggle
+    const mobileMenuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    
+    mobileMenuButton.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+      const icon = mobileMenuButton.querySelector('i');
+      if (mobileMenu.classList.contains('hidden')) {
+        icon.className = 'fa-solid fa-bars text-woodsmoke-700 dark:text-woodsmoke-300 text-xl';
+      } else {
+        icon.className = 'fa-solid fa-xmark text-woodsmoke-700 dark:text-woodsmoke-300 text-xl';
+      }
+    });
+    
+    // Close mobile menu when clicking a link
+    document.querySelectorAll('#mobile-menu a').forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu.classList.add('hidden');
+        const icon = mobileMenuButton.querySelector('i');
+        icon.className = 'fa-solid fa-bars text-woodsmoke-700 dark:text-woodsmoke-300 text-xl';
+      });
+    });
+    
+    // Smooth scrolling for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetId = this.getAttribute('href');
+        if (targetId === '#') return;
+        
+        const targetElement = document.querySelector(targetId);
+        if (targetElement) {
+          const headerHeight = 64; // height of fixed header
+          const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - headerHeight;
+          
+          window.scrollTo({
+            top: targetPosition,
+            behavior: 'smooth'
+          });
+        }
+      });
+    });
+    
+    // Highlight active navigation link on scroll
+    const navLinks = document.querySelectorAll('.nav-link');
+    
+    window.addEventListener('scroll', () => {
+      let currentSection = '';
+      
+      // Get the top position of each section
+      document.querySelectorAll('section').forEach(section => {
+        const sectionTop = section.offsetTop;
+        if (pageYOffset >= sectionTop - 150) {
+          currentSection = section.getAttribute('id');
+        }
+      });
+      
+      // Remove active class from all links
+      navLinks.forEach(link => {
+        link.classList.remove('active');
+        // Add active class to matching link
+        if (link.getAttribute('href').substring(1) === currentSection) {
+          link.classList.add('active');
+        }
+      });
+    });
+    
+    // Animated numbers
+    const animatedNumbers = document.querySelectorAll('.animated-number');
+    const animateValue = (element, start, end, duration) => {
+      let startTimestamp = null;
+      const step = (timestamp) => {
+        if (!startTimestamp) startTimestamp = timestamp;
+        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+        const value = Math.floor(progress * (end - start) + start);
+        element.textContent = '$' + value.toLocaleString();
+        if (progress < 1) {
+          window.requestAnimationFrame(step);
+        }
+      };
+      window.requestAnimationFrame(step);
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const element = entry.target;
+          const value = parseInt(element.getAttribute('data-value'));
+          animateValue(element, 0, value, 1500);
+          observer.unobserve(element);
+        }
+      });
+    }, { threshold: 0.5 });
+    
+    animatedNumbers.forEach(number => {
+      observer.observe(number);
+    });
+    
+    // Initialize Charts
+    document.addEventListener('DOMContentLoaded', function() {
+      // Hero Chart
+      const heroCtx = document.getElementById('heroChart').getContext('2d');
+      const heroChart = new Chart(heroCtx, {
+        type: 'line',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+          datasets: [{
+            label: 'Revenue',
+            data: [28500, 32400, 35200, 38900, 41200, 42850, 44100, 45300, 46800, 48500],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            borderWidth: 3,
+            pointBackgroundColor: '#10b981',
+            pointRadius: 0,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+          }, {
+            label: 'Expenses',
+            data: [15200, 16800, 18500, 20100, 21500, 22800, 23600, 24100, 24320, 24500],
+            borderColor: '#7c684d',
+            backgroundColor: 'rgba(124, 104, 77, 0.1)',
+            borderWidth: 3,
+            pointBackgroundColor: '#7c684d',
+            pointRadius: 0,
+            pointHoverRadius: 6,
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#334155', // woodsmoke-700
+                font: {
+                  family: 'Inter',
+                  size: 12
+                }
+              }
+            },
+            tooltip: {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              titleColor: '#1e293b', // woodsmoke-900
+              bodyColor: '#334155', // woodsmoke-700
+              borderColor: '#e2e8f0', // woodsmoke-200
+              borderWidth: 1,
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: $${context.parsed.y.toLocaleString()}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false
+              },
+              ticks: {
+                callback: (value) => '$' + value.toLocaleString(),
+                color: '#334155'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                color: '#334155'
+              }
+            }
+          },
+          interaction: {
+            mode: 'nearest',
+            axis: 'x',
+            intersect: false
+          },
+          hover: {
+            mode: 'nearest',
+            axis: 'x',
+            intersect: false
+          }
+        }
+      });
+      
+      // Forecast Chart
+      const forecastCtx = document.getElementById('forecastChart').getContext('2d');
+      const forecastChart = new Chart(forecastCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr'],
+          datasets: [{
+            label: 'Projected Revenue',
+            data: [48500, 52000, 55000, 58200, 61000, 63500],
+            backgroundColor: '#10b981',
+            borderRadius: 6,
+            borderSkipped: false
+          }, {
+            label: 'Projected Expenses',
+            data: [24500, 25200, 26000, 26800, 27500, 28200],
+            backgroundColor: '#7c684d',
+            borderRadius: 6,
+            borderSkipped: false
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                color: '#334155',
+                font: {
+                  family: 'Inter',
+                  size: 12
+                }
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              titleColor: '#1e293b',
+              bodyColor: '#334155',
+              borderColor: '#e2e8f0',
+              borderWidth: 1,
+              callbacks: {
+                label: function(context) {
+                  return `${context.dataset.label}: $${context.parsed.y.toLocaleString()}`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              grid: {
+                color: 'rgba(0, 0, 0, 0.05)',
+                drawBorder: false
+              },
+              ticks: {
+                callback: (value) => '$' + value.toLocaleString(),
+                color: '#334155'
+              }
+            },
+            x: {
+              grid: {
+                display: false
+              },
+              ticks: {
+                color: '#334155'
+              }
+            }
+          }
+        }
+      });
+      
+      // Expense Chart
+      const expenseCtx = document.getElementById('expenseChart').getContext('2d');
+      const expenseChart = new Chart(expenseCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Marketing', 'Salaries', 'Infrastructure', 'Operations', 'Office Supplies'],
+          datasets: [{
+            data: [3200, 12500, 2200, 3420, 2000],
+            backgroundColor: [
+              '#10b981',
+              '#7c684d',
+              '#0ea5e9',
+              '#8b5cf6',
+              '#f59e0b'
+            ],
+            borderWidth: 0,
+            hoverOffset: 15
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#334155',
+                font: {
+                  family: 'Inter',
+                  size: 12
+                },
+                padding: 20,
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              titleColor: '#1e293b',
+              bodyColor: '#334155',
+              borderColor: '#e2e8f0',
+              borderWidth: 1,
+              callbacks: {
+                label: function(context) {
+                  const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                  const percentage = Math.round((context.parsed / total) * 100);
+                  return `${context.label}: $${context.parsed.toLocaleString()} (${percentage}%)`;
+                }
+              }
+            }
+          },
+          cutout: '65%'
+        }
+      });
+    });
+  </script>
+</body>
+</html>
+
